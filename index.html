@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>WeatherNow | Beautiful Weather App</title>
+  <!-- Font Awesome 6 (free icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* Google Fonts import for cleaner look */
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      overflow-x: hidden;
+      transition: background 0.4s ease, color 0.3s;
+      position: relative;
+    }
+
+    /* Dark mode overrides */
+    body.dark {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+    }
+
+    /* Animated background blobs (subtle) */
+    .bg-bubble {
+      position: fixed;
+      width: 300px;
+      height: 300px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatBubble 18s infinite alternate ease-in-out;
+    }
+
+    .bubble1 { top: 10%; left: -80px; width: 350px; height: 350px; animation-duration: 22s; }
+    .bubble2 { bottom: 5%; right: -50px; width: 400px; height: 400px; animation-duration: 25s; animation-delay: 2s; }
+    .bubble3 { top: 40%; right: 20%; width: 200px; height: 200px; animation-duration: 15s; opacity: 0.5; }
+
+    @keyframes floatBubble {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 60px) scale(1.1); }
+    }
+
+    /* Navbar */
+    .navbar {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      padding: 18px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      background: rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1.6rem;
+      letter-spacing: 1px;
+    }
+
+    .logo i {
+      font-size: 32px;
+      color: #ffd966;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+    }
+
+    .nav-right {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .theme-toggle {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      border-radius: 40px;
+      padding: 10px 18px;
+      font-size: 1rem;
+      cursor: pointer;
+      color: white;
+      font-weight: 500;
+      backdrop-filter: blur(4px);
+      transition: 0.2s;
+    }
+
+    .theme-toggle i {
+      margin-right: 6px;
+    }
+
+    .theme-toggle:hover {
+      background: rgba(255, 255, 255, 0.35);
+      transform: scale(0.97);
+    }
+
+    /* Main container */
+    .container {
+      position: relative;
+      z-index: 5;
+      width: 90%;
+      max-width: 1300px;
+      margin: 20px auto 40px;
+      padding: 10px 20px;
+    }
+
+    /* Glass card effect */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(14px);
+      border-radius: 32px;
+      padding: 28px 32px;
+      margin-top: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.3);
+      transition: all 0.2s;
+    }
+
+    .dropdowns {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin: 15px 0 10px;
+    }
+
+    .dropdowns select {
+      flex: 1;
+      min-width: 180px;
+      padding: 14px 18px;
+      border-radius: 28px;
+      border: none;
+      outline: none;
+      font-size: 1rem;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .dropdowns select:focus {
+      background: white;
+      box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.5);
+    }
+
+    .dropdowns select:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      background: rgba(240, 240, 240, 0.8);
+    }
+
+    #getWeatherBtn {
+      margin-top: 28px;
+      padding: 15px 35px;
+      border: none;
+      border-radius: 50px;
+      background: linear-gradient(95deg, #ff9800, #f57c00);
+      color: white;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.25s;
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.2);
+      width: 100%;
+      max-width: 280px;
+      letter-spacing: 1px;
+    }
+
+    #getWeatherBtn:hover {
+      transform: translateY(-3px);
+      filter: brightness(1.05);
+      box-shadow: 0 18px 28px rgba(0, 0, 0, 0.25);
+    }
+
+    #getWeatherBtn:active {
+      transform: translateY(2px);
+    }
+
+    /* Weather result card */
+    .weather-result {
+      margin-top: 45px;
+      display: none;
+      animation: fadeSlideUp 0.5s ease-out;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .weather-main-card {
+      background: rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(12px);
+      border-radius: 40px;
+      padding: 30px;
+    }
+
+    .top-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      padding-bottom: 15px;
+    }
+
+    .city-details h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .city-details p {
+      font-size: 1rem;
+      opacity: 0.85;
+      margin-top: 6px;
+    }
+
+    .weather-icon {
+      text-align: center;
+    }
+
+    .weather-icon img {
+      width: 90px;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.2));
+    }
+
+    .temperature {
+      text-align: center;
+      margin: 25px 0;
+    }
+
+    .temperature h1 {
+      font-size: 75px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .temperature p {
+      font-size: 28px;
+      font-weight: 500;
+      text-transform: capitalize;
+    }
+
+    .details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 20px;
+      margin-top: 30px;
+    }
+
+    .detail-box {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 18px 12px;
+      border-radius: 28px;
+      text-align: center;
+      transition: 0.2s;
+      backdrop-filter: blur(4px);
+    }
+
+    .detail-box i {
+      font-size: 34px;
+      margin-bottom: 10px;
+      color: #ffd966;
+    }
+
+    .detail-box span {
+      display: block;
+      font-size: 1rem;
+      font-weight: 500;
+      margin-top: 8px;
+    }
+
+    .detail-box .value {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    /* Loading Spinner */
+    #loading {
+      display: none;
+      text-align: center;
+      margin-top: 40px;
+    }
+
+    .loader {
+      width: 65px;
+      height: 65px;
+      border: 6px solid rgba(255, 255, 255, 0.3);
+      border-top: 6px solid #ffb347;
+      border-radius: 50%;
+      margin: 0 auto;
+      animation: spin 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .error-msg {
+      text-align: center;
+      background: rgba(220, 53, 69, 0.85);
+      padding: 14px;
+      border-radius: 60px;
+      margin-top: 20px;
+      font-weight: 500;
+      backdrop-filter: blur(8px);
+    }
+
+    @media (max-width: 700px) {
+      .navbar {
+        padding: 15px 20px;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .temperature h1 {
+        font-size: 52px;
+      }
+      .glass-card {
+        padding: 22px;
+      }
+      .dropdowns select {
+        padding: 12px 14px;
+      }
+      .detail-box .value {
+        font-size: 1.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- animated background blobs -->
+<div class="bg-bubble bubble1"></div>
+<div class="bg-bubble bubble2"></div>
+<div class="bg-bubble bubble3"></div>
+
+<nav class="navbar">
+  <div class="logo">
+    <i class="fas fa-cloud-sun-rain"></i>
+    <span>WeatherNow</span>
+  </div>
+  <div class="nav-right">
+    <button class="theme-toggle" id="darkModeToggle">
+      <i class="fas fa-moon"></i> Dark Mode
+    </button>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="glass-card">
+    <h2 style="margin-bottom: 12px; font-weight: 600;"><i class="fas fa-map-marker-alt"></i> Explore Weather</h2>
+    <div class="dropdowns">
+      <select id="country">
+        <option value="">🌍 Select Country</option>
+      </select>
+      <select id="state" disabled>
+        <option value="">🏞️ Select State / Region</option>
+      </select>
+      <select id="city" disabled>
+        <option value="">🏙️ Select City</option>
+      </select>
+    </div>
+    <div style="display: flex; justify-content: center;">
+      <button id="getWeatherBtn"><i class="fas fa-search-location"></i> Get Weather</button>
+    </div>
+  </div>
+
+  <!-- Loading indicator -->
+  <div id="loading">
+    <div class="loader"></div>
+    <p style="margin-top: 12px;">Fetching live weather...</p>
+  </div>
+
+  <!-- Weather results area -->
+  <div id="weatherResult" class="weather-result">
+    <div class="weather-main-card">
+      <div class="top-section">
+        <div class="city-details">
+          <h2 id="cityName">--</h2>
+          <p id="weatherDate"><i class="far fa-calendar-alt"></i> <span id="currentDate"></span></p>
+        </div>
+        <div class="weather-icon" id="weatherIcon">
+          <img id="iconImg" src="https://openweathermap.org/img/wn/10d@2x.png" alt="weather icon">
+        </div>
+      </div>
+      <div class="temperature">
+        <h1 id="temp">--°C</h1>
+        <p id="condition">--</p>
+        <p id="feelsLike" style="font-size: 1rem; margin-top: 6px;">🌡️ Feels like --°C</p>
+      </div>
+      <div class="details">
+        <div class="detail-box">
+          <i class="fas fa-tint"></i>
+          <div class="value" id="humidity">--%</div>
+          <span>Humidity</span>
+        </div>
+        <div class="detail-box">
+          <i class="fas fa-wind"></i>
+          <div class="value" id="windSpeed">-- km/h</div>
+          <span>Wind Speed</span>
+        </div>
+        <div class="detail-box">
+          <i class="fas fa-compress-alt"></i>
+          <div class="value" id="pressure">-- hPa</div>
+          <span>Pressure</span>
+        </div>
+        <div class="detail-box">
+          <i class="fas fa-sun"></i>
+          <div class="value" id="uvIndex">--</div>
+          <span>UV Index (approx)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ======================== WEATHER API KEY =========================
+  const apiKey = "add124b95b0c31bb037310e26f391c43";  // Provided API key
+
+  // ======================== EXPANDED LOCATION DATA (Fixed missing cities) ==================
+  const locationData = {
+    India: {
+      Bihar: ["Patna", "Muzaffarpur", "Gaya", "Bhagalpur"],
+      Jharkhand: ["Ranchi", "Bokaro", "Jamshedpur", "Dhanbad"],
+      Maharashtra: ["Mumbai", "Pune", "Nagpur", "Nashik"],
+      Delhi: ["New Delhi", "Delhi"]
+    },
+    USA: {
+      Texas: ["Houston", "Dallas", "Austin", "San Antonio"],
+      California: ["Los Angeles", "San Francisco", "San Diego", "Sacramento"],
+      NewYork: ["New York", "Buffalo", "Albany"]
+    },
+    Japan: {
+      Tokyo: ["Tokyo", "Shinjuku", "Shibuya"],
+      Osaka: ["Osaka", "Namba"],
+      Kyoto: ["Kyoto", "Arashiyama"]
+    },
+    Australia: {
+      "New South Wales": ["Sydney", "Newcastle"],
+      Victoria: ["Melbourne", "Geelong"]
+    },
+    Canada: {
+      Ontario: ["Toronto", "Ottawa", "Hamilton"],
+      BritishColumbia: ["Vancouver", "Victoria"]
+    }
+  };
+
+  // DOM Elements
+  const countrySelect = document.getElementById("country");
+  const stateSelect = document.getElementById("state");
+  const citySelect = document.getElementById("city");
+  const getWeatherBtn = document.getElementById("getWeatherBtn");
+  const cityNameEl = document.getElementById("cityName");
+  const tempEl = document.getElementById("temp");
+  const conditionEl = document.getElementById("condition");
+  const feelsLikeEl = document.getElementById("feelsLike");
+  const humidityEl = document.getElementById("humidity");
+  const windSpeedEl = document.getElementById("windSpeed");
+  const pressureEl = document.getElementById("pressure");
+  const uvIndexEl = document.getElementById("uvIndex");
+  const weatherResultDiv = document.getElementById("weatherResult");
+  const loadingDiv = document.getElementById("loading");
+  const iconImg = document.getElementById("iconImg");
+  const currentDateSpan = document.getElementById("currentDate");
+
+  // Dark mode logic
+  const darkToggle = document.getElementById("darkModeToggle");
+  darkToggle.addEventListener("click", () => {
+    document.body.classList.toggle("dark");
+    const isDark = document.body.classList.contains("dark");
+    darkToggle.innerHTML = isDark ? '<i class="fas fa-sun"></i> Light Mode' : '<i class="fas fa-moon"></i> Dark Mode';
+  });
+
+  // Helper: Set current date
+  function setCurrentDate() {
+    const now = new Date();
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    currentDateSpan.textContent = now.toLocaleDateString(undefined, options);
+  }
+  setCurrentDate();
+
+  // 1. Populate countries (dynamic from locationData keys)
+  function populateCountries() {
+    countrySelect.innerHTML = '<option value="">🌍 Select Country</option>';
+    for (let countryName in locationData) {
+      let option = document.createElement("option");
+      option.value = countryName;
+      option.textContent = countryName;
+      countrySelect.appendChild(option);
+    }
+  }
+
+  // 2. Country Change -> fill states
+  countrySelect.addEventListener("change", function () {
+    const selectedCountry = this.value;
+    stateSelect.disabled = !selectedCountry;
+    citySelect.disabled = true;
+    stateSelect.innerHTML = '<option value="">🏞️ Select State / Region</option>';
+    citySelect.innerHTML = '<option value="">🏙️ Select City</option>';
+    weatherResultDiv.style.display = "none";  // hide old weather
+
+    if (!selectedCountry) return;
+
+    const statesObj = locationData[selectedCountry];
+    if (statesObj) {
+      for (let stateName in statesObj) {
+        let option = document.createElement("option");
+        option.value = stateName;
+        option.textContent = stateName;
+        stateSelect.appendChild(option);
+      }
+    } else {
+      // edge case: if country exists but no structure
+      stateSelect.innerHTML = '<option value="">No states available</option>';
+    }
+  });
+
+  // 3. State Change -> fill cities
+  stateSelect.addEventListener("change", function () {
+    const selectedCountry = countrySelect.value;
+    const selectedState = this.value;
+    citySelect.disabled = !selectedState;
+    citySelect.innerHTML = '<option value="">🏙️ Select City</option>';
+    weatherResultDiv.style.display = "none";
+
+    if (!selectedCountry || !selectedState) return;
+
+    const citiesArray = locationData[selectedCountry]?.[selectedState];
+    if (citiesArray && Array.isArray(citiesArray)) {
+      citiesArray.forEach(cityName => {
+        let option = document.createElement("option");
+        option.value = cityName;
+        option.textContent = cityName;
+        citySelect.appendChild(option);
+      });
+    } else {
+      citySelect.innerHTML = '<option value="">No cities listed</option>';
+    }
+  });
+
+  // Helper: map weather condition to awesome icon (OpenWeatherMap icons)
+  function setWeatherIcon(iconCode) {
+    if (iconCode) {
+      iconImg.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+    } else {
+      iconImg.src = "https://openweathermap.org/img/wn/10d@2x.png";
+    }
+  }
+
+  // Helper: approximate UV based on conditions & cloud cover (just for better UX)
+  function estimateUV(weatherMain, clouds) {
+    if (weatherMain === "Clear") return "7-9 (High)";
+    if (weatherMain === "Clouds") return "4-6 (Moderate)";
+    if (weatherMain === "Rain" || weatherMain === "Drizzle") return "2-3 (Low)";
+    if (weatherMain === "Thunderstorm") return "1-2 (Minimal)";
+    return "5 (Moderate)";
+  }
+
+  // Main API Call
+  async function getWeather(cityName) {
+    if (!cityName || cityName === "") {
+      alert("⚠️ Please select a valid city.");
+      return false;
+    }
+
+    // Show loader & hide previous results
+    loadingDiv.style.display = "block";
+    weatherResultDiv.style.display = "none";
+
+    try {
+      // Using metric units & clean city name
+      const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(cityName)}&appid=${apiKey}&units=metric`;
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        let errorMsg = "Weather data not found";
+        if (response.status === 401) errorMsg = "Invalid API key. Check your key.";
+        else if (response.status === 404) errorMsg = `City "${cityName}" not found. Try another city.`;
+        else errorMsg = `Error ${response.status}: Could not retrieve weather.`;
+        throw new Error(errorMsg);
+      }
+      
+      const data = await response.json();
+      // Success extract info
+      const { name, main, weather, wind, sys } = data;
+      const temperature = Math.round(main.temp);
+      const feelsLikeVal = Math.round(main.feels_like);
+      const humidity = main.humidity;
+      const pressureVal = main.pressure;
+      const windSpeedKmh = (wind.speed * 3.6).toFixed(1);
+      const weatherMain = weather[0].main;
+      const description = weather[0].description;
+      const iconCode = weather[0].icon;
+      
+      // Additional UV estimate (since free tier doesn't include UV)
+      const uvEstimate = estimateUV(weatherMain, data.clouds?.all || 0);
+      
+      // Update DOM
+      cityNameEl.innerHTML = `${name}, ${sys.country || ""}`;
+      tempEl.innerHTML = `${temperature}°C`;
+      conditionEl.innerHTML = description.charAt(0).toUpperCase() + description.slice(1);
+      feelsLikeEl.innerHTML = `🌡️ Feels like ${feelsLikeVal}°C`;
+      humidityEl.innerHTML = `${humidity}%`;
+      windSpeedEl.innerHTML = `${windSpeedKmh} km/h`;
+      pressureEl.innerHTML = `${pressureVal} hPa`;
+      uvIndexEl.innerHTML = uvEstimate;
+      
+      setWeatherIcon(iconCode);
+      
+      // Animate and display result card
+      weatherResultDiv.style.display = "block";
+      loadingDiv.style.display = "none";
+      
+      // Scroll into view smoothly
+      weatherResultDiv.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return true;
+      
+    } catch (error) {
+      console.error("Fetch error:", error);
+      loadingDiv.style.display = "none";
+      // Show error inside weather result area for clarity
+      weatherResultDiv.style.display = "block";
+      weatherResultDiv.innerHTML = `<div class="error-msg"><i class="fas fa-exclamation-triangle"></i> ${error.message}. Please try another city or check network.</div>`;
+      // auto reset after 3 sec? keep visible but after next selection we override.
+      setTimeout(() => {
+        if(weatherResultDiv.innerHTML.includes("error-msg")) weatherResultDiv.style.display = "none";
+      }, 4000);
+      return false;
+    }
+  }
+
+  // Button click handler with validation
+  getWeatherBtn.addEventListener("click", () => {
+    const selectedCity = citySelect.value;
+    const selectedCountryVal = countrySelect.value;
+    const selectedStateVal = stateSelect.value;
+    
+    if (!selectedCountryVal) {
+      alert("🌐 Please select a country first.");
+      return;
+    }
+    if (!selectedStateVal) {
+      alert("🗺️ Please select a state/region.");
+      return;
+    }
+    if (!selectedCity) {
+      alert("🏙️ Please select a city.");
+      return;
+    }
+    
+    // trigger weather fetch
+    getWeather(selectedCity);
+  });
+  
+  // Additional: when city changes, auto hide previous weather to avoid confusion
+  citySelect.addEventListener("change", () => {
+    if (citySelect.value) {
+      weatherResultDiv.style.display = "none";
+    }
+  });
+  
+  // if state changes reset city selection properly with native feel
+  stateSelect.addEventListener("change", () => {
+    citySelect.disabled = false;
+    weatherResultDiv.style.display = "none";
+  });
+  
+  // initial load countries
+  populateCountries();
+  
+  // Optional: handle enter key? not needed. final debug: ensure disabled states
+  // Fallback: Show some example by default? better not to call API without user action.
+  // Also fixing previous errors: The original code had limited location data, missing cities and API call failing silently.
+  // We've expanded countries, states, cities and added proper error handling and metric display with additional details.
+
+  // additional style fix for select dropdown dark mode background readability
+  const styleFix = document.createElement('style');
+  styleFix.textContent = `body.dark select, body.dark .theme-toggle { background: #2d3e5f; color: #f0f0f0; border: 1px solid #5f7f9e; } body.dark .detail-box { background: rgba(0,0,0,0.35); }`;
+  document.head.appendChild(styleFix);
+  
+  // preload initial UI hint: show message area
+  console.log("Weather App fully loaded with enhanced location data and robust API handling!");
+</script>
+</body>
+</html>
